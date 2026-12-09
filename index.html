@@ -172,7 +172,7 @@ const I = {
 const ic = (k, s = 20) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
 
 /* ---------- data ---------- */
-const fresh = () => ({ v: 1, settings: { theme: 'dark', kg: 15, ss: { m: 10, d: 15 }, se: { m: 4, d: 15 }, lowMode: 'bags', lowBags: 10, lowDays: 14, currency: 'EUR', reminder: true, lastBackup: null }, purchases: [], opened: [] });
+const fresh = () => ({ v: 1, settings: { theme: 'dark', kg: 15, ss: { m: 10, d: 15 }, se: { m: 4, d: 15 }, lowMode: 'bags', lowBags: 10, lowDays: 14, currency: 'EUR', notify: false, reminder: true, lastBackup: null }, purchases: [], opened: [] });
 const valid = o => o && typeof o === 'object' && Array.isArray(o.purchases) && Array.isArray(o.opened);
 const norm = o => {
   const st = { ...fresh().settings, ...(o.settings || {}) };
@@ -186,7 +186,7 @@ const norm = o => {
 const lowV = st => st.lowMode === 'bags' ? st.lowBags : st.lowDays;
 function load() { try { const t = localStorage.getItem(KEY); if (!t) return null; const o = JSON.parse(t); return valid(o) ? norm(o) : null; } catch (e) { return null; } }
 let S = load() || fresh();
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } notifyCheck(); }
 
 const pTotal = p => (p.mode === 'total' ? p.price : p.price * p.qty) + (p.delivery || 0);
 const byDate = (a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
@@ -422,8 +422,7 @@ function vSettings() {
   <p class="lbl">DEFAULTS</p>
   <div class="card" style="gap:0;padding:4px 16px">
     <div class="set"><label for="kg">Kg per bag</label><input class="in s" id="kg" data-ch="kg" inputmode="decimal" value="${st.kg}"></div>
-    <div class="set"><label for="cur">Currency</label><select class="in" id="cur" data-ch="cur" style="width:auto;min-height:40px;padding:8px 10px;font-size:15px">${CURRENCIES.map(c => `<option value="${c}" ${st.currency === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
-    <div class="set" style="padding-top:0;margin-top:-6px"><span class="small muted">Changes the symbol only. Amounts already saved are not converted.</span></div>
+    <div class="set" style="flex-wrap:wrap;row-gap:6px"><label for="cur">Currency</label><select class="in" id="cur" data-ch="cur" style="width:auto;min-height:40px;padding:8px 10px;font-size:15px">${CURRENCIES.map(c => `<option value="${c}" ${st.currency === c ? 'selected' : ''}>${c}</option>`).join('')}</select><span class="small muted" style="flex-basis:100%">Changes the symbol only. Amounts already saved are not converted.</span></div>
     <div class="set" style="flex-direction:column;align-items:flex-start;gap:4px"><span>How costs are counted</span><span class="small muted">Each bag you open takes the price of the oldest bag still in stock (first in, first out). Stock value and spending use the same rule.</span></div>
   </div>
   <p class="lbl">HEATING SEASON</p>
@@ -434,7 +433,10 @@ function vSettings() {
   <p class="lbl">LOW-STOCK ALERT</p>
   <div class="card">${seg('lowmode', st.lowMode, [['bags', 'Bags left'], ['days', 'Days left']])}
     <div class="row"><label for="lowval" style="font-size:15px">Warn me at (${st.lowMode === 'bags' ? 'bags' : 'days'})</label><input class="in s" id="lowval" data-ch="lowval" inputmode="numeric" value="${lowV(st)}"></div>
-    <span class="small muted">${st.lowMode === 'bags' ? `Alert when ${lowV(st)} bags or fewer are left.` : `Alert when stock will last ${lowV(st)} days or less at your current pace.`}</span></div>
+    <span class="small muted">${st.lowMode === 'bags' ? `Alert when ${lowV(st)} bags or fewer are left.` : `Alert when stock will last ${lowV(st)} days or less at your current pace.`}</span>
+    <div style="height:1px;background:var(--line)"></div>
+    <div class="row" style="font-size:15px"><span id="ntlbl">Notify me</span><button type="button" class="switch" role="switch" aria-labelledby="ntlbl" aria-checked="${st.notify}" data-act="notify"></button></div>
+    <span class="small muted">${notifyHint()}</span></div>
   <p class="lbl">BACKUP &amp; PC</p>
   <div class="card">
     <span class="small muted">Last backup: ${st.lastBackup ? esc(fDay(new Date(st.lastBackup))) : 'never'}</span>
@@ -447,7 +449,7 @@ function vSettings() {
   <p class="lbl">DANGER ZONE</p>
   <div class="card"><span class="small muted">Deletes every purchase and opened bag on this device. Export a backup first.</span>
     <button type="button" class="btn ghost sm" data-act="wipe">Erase all data</button></div>
-  <p class="small muted" style="text-align:center;margin:8px 0 0">Embr 0.4.2 · GPL-3.0</p>
+  <p class="small muted" style="text-align:center;margin:8px 0 0">Embr 0.5 · GPL-3.0</p>
   </main>`;
 }
 
@@ -604,6 +606,7 @@ document.addEventListener('click', e => {
   if (a === 'off') { UI.off += Number(v); if (UI.period !== 'Dates' && UI.off > 0) UI.off = 0; return render(); }
   if (a === 'theme') { S.settings.theme = v; return commit(); }
   if (a === 'lowmode') { S.settings.lowMode = v; return commit(); }
+  if (a === 'notify') { toggleNotify(); return; }
   if (a === 'reminder') { S.settings.reminder = !S.settings.reminder; return commit(); }
   if (a === 'fseg') { UI.form[el.dataset.k] = v; if (el.dataset.k === 'kind') UI.form.mode = v === 'pallet' ? 'total' : 'perBag'; return render(); }
   if (a === 'wood') { UI.form.wood = UI.form.wood === v ? null : v; return render(); }
@@ -677,7 +680,77 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && UI.sheet) { UI.sheet = null; render(); } });
 if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (S.settings.theme === 'auto') applyTheme(); });
 
+/* ---------- low-stock notifications ---------- */
+// The service worker cannot read localStorage, so the app keeps a small status
+// file in Cache Storage that the worker reads during its daily background check.
+const NCACHE = 'embr-status';
+const canNotify = () => 'Notification' in window && 'serviceWorker' in navigator;
+let notifyBlocked = false;
+function notifyHint() {
+  if (S.settings.notify) return 'While stock is low, Embr reminds you about once a day, until you add a purchase.';
+  if (!canNotify()) return 'Notifications are not available here. Open Embr as an installed app to use them.';
+  if (notifyBlocked || (window.Notification && Notification.permission === 'denied')) return 'Notifications are blocked for Embr. Allow them in your phone settings, then switch this on again.';
+  return 'Off: you only see the warning inside the app.';
+}
+function stockStatus() {
+  const c = compute(), st = S.settings;
+  return { notify: !!st.notify, mode: st.lowMode, threshold: lowV(st), stock: c.stock, rate: rate(), empty: !S.purchases.length && !S.opened.length };
+}
+// Same rule as in sw.js: returns the message to show, or null when stock is fine.
+function stockMessage(s) {
+  if (s.empty) return null;
+  if (s.stock <= 0) return { title: 'Out of pellet', body: 'No bags left. Add a purchase when you restock.', level: 2 };
+  const dl = s.rate ? Math.floor(s.stock / s.rate) : null;
+  const low = s.mode === 'bags' ? s.stock <= s.threshold : (dl != null && dl <= s.threshold);
+  if (!low) return null;
+  const bags = s.stock === 1 ? '1 bag left' : s.stock + ' bags left';
+  return { title: 'Pellet running low', body: dl != null ? `${bags}, about ${dl} ${dl === 1 ? 'day' : 'days'} at your pace.` : bags + '.', level: 1 };
+}
+const putJSON = (key, obj) => caches.open(NCACHE).then(c => c.put(key, new Response(JSON.stringify(obj), { headers: { 'Content-Type': 'application/json' } })));
+let lastLevel = null;
+async function notifyCheck(force) {
+  if (!canNotify() || !window.caches) return;
+  const s = stockStatus(), m = stockMessage(s), level = m ? m.level : 0;
+  try { await putJSON('./status.json', s); } catch (e) { }
+  const prev = lastLevel; lastLevel = level;
+  let reg; try { reg = await navigator.serviceWorker.getRegistration(); } catch (e) { return; }
+  if (!reg) return;
+  if (!m) { try { (await reg.getNotifications({ tag: 'embr-stock' })).forEach(n => n.close()); } catch (e) { } return; }
+  // Show right away only when stock gets worse (fine -> low, low -> out) or when switched on.
+  if (!s.notify || Notification.permission !== 'granted') return;
+  if (!force && prev != null && level < prev) {
+    // Better but still low (e.g. out -> low after a small purchase): update the text quietly.
+    try { if ((await reg.getNotifications({ tag: 'embr-stock' })).length) await reg.showNotification(m.title, { body: m.body, tag: 'embr-stock', renotify: false, silent: true, icon: 'icon-192.png', badge: 'badge-96.png' }); } catch (e) { }
+    return;
+  }
+  if (force || (prev != null && level > prev)) {
+    try {
+      await reg.showNotification(m.title, { body: m.body, tag: 'embr-stock', renotify: true, icon: 'icon-192.png', badge: 'badge-96.png' });
+      await putJSON('./notified.json', { t: Date.now() });
+    } catch (e) { }
+  }
+}
+async function toggleNotify() {
+  const st = S.settings;
+  if (st.notify) { st.notify = false; commit(); return; }
+  if (!canNotify()) { render(); return toast('Notifications are not available here'); }
+  let perm = Notification.permission;
+  if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch (e) { perm = 'denied'; } }
+  if (perm !== 'granted') { notifyBlocked = true; st.notify = false; commit(); return; }
+  notifyBlocked = false; st.notify = true; save(); render();
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    if (reg.periodicSync) {
+      const ps = await navigator.permissions.query({ name: 'periodic-background-sync' }).catch(() => ({ state: 'granted' }));
+      if (ps.state === 'granted') await reg.periodicSync.register('embr-low-stock', { minInterval: 12 * 3600 * 1000 });
+    }
+  } catch (e) { }
+  notifyCheck(true);
+}
+
 render();
+lastLevel = (() => { const m = stockMessage(stockStatus()); return m ? m.level : 0; })();
+notifyCheck();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }

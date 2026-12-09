@@ -4,6 +4,7 @@ Track pellet bags: what you buy, what you open, and what heating costs you.
 
 - Installable web app: open the site in Chrome and choose "Install app".
 - Works offline.
+- Optional low-stock notification (Settings → Low-stock alert → Notify me).
 - All data stays on your device. Use Settings → Export backup to keep a copy.
 
 ## License
