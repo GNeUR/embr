@@ -26,4 +26,4 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ## Inter typeface
 
-The Inter font is loaded from Google Fonts and is not included in this repository. Inter is © The Inter Project Authors and licensed under the [SIL Open Font License 1.1](https://openfontlicense.org).
+The Inter font files in the `fonts` folder are included unmodified, in the subsets published by [Fontsource](https://fontsource.org). Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter), licensed under the SIL Open Font License 1.1. The full text is in [fonts/OFL.txt](fonts/OFL.txt).

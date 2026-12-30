@@ -1,40 +1,44 @@
 // Embr - pellet bag tracker
 // Copyright (C) 2026 GNeUR
 // SPDX-License-Identifier: GPL-3.0-or-later
+// This program comes with ABSOLUTELY NO WARRANTY. See the LICENSE file.
 
 // Embr service worker: makes the app work offline.
-// Bump VERSION on every release so phones pick up the new files.
-const VERSION = 'embr-0.5.0';
-const NCACHE = 'embr-status'; // written by the app, never deleted here
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './favicon-32.png', './badge-96.png'];
+// Bump VERSION on every release, here, in app.js and in CHANGELOG.md.
+const VERSION = '0.6.0';
+const PREFIX = 'embr-';
+const CACHE = PREFIX + VERSION;
+const NCACHE = PREFIX + 'status'; // written by the app, must survive updates
+const KEEP = [CACHE, NCACHE];
+const SHELL = ['./index.html', './app.js', './manifest.webmanifest', './fonts/inter-latin-wght-normal.woff2', './fonts/inter-latin-ext-wght-normal.woff2', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './icon-mono-512.png', './apple-touch-icon.png', './favicon-32.png', './badge-96.png'];
+const INDEX = new URL('./index.html', self.location).href;
+const HOME = new URL('./', self.location).href;
 
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
-});
+// addAll stores nothing if even one file is missing or answers with an error.
+const fill = () => caches.open(CACHE).then(c => c.addAll(SHELL.map(f => new Request(f, { cache: 'reload' }))));
 
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== NCACHE).map(k => caches.delete(k))))
-    .then(() => self.clients.claim()));
-});
+self.addEventListener('install', e => e.waitUntil(fill().then(() => self.skipWaiting())));
 
+// All apps on this site share one cache storage, so only Embr's own old copies are deleted.
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys())
+    if (k.startsWith(PREFIX) && !KEEP.includes(k)) await caches.delete(k);
+  await self.clients.claim();
+})()));
+
+// The page and its files always come from the same saved version. Updates arrive as a new service worker.
 self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  // Pages: try the network first so updates arrive, fall back to the cached copy offline.
-  if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(res => {
-      const copy = res.clone();
-      caches.open(VERSION).then(c => c.put('./index.html', copy));
-      return res;
-    }).catch(() => caches.match('./index.html')));
-    return;
-  }
-  // Everything else (icons, fonts): cache first, then network, and keep a copy.
-  e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
-    if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
-    return res;
-  })));
+  const req = e.request, url = req.url.split(/[?#]/)[0];
+  if (req.method !== 'GET' || !url.startsWith(HOME)) return;
+  const key = url === HOME ? INDEX : url;
+  e.respondWith((async () => {
+    const hit = await (await caches.open(CACHE)).match(key);
+    if (hit) return hit;
+    // The copy is gone, for example deleted by another app: answer from the network and save it again.
+    if (key === INDEX) e.waitUntil(fill().catch(() => {}));
+    // no-cache: never mix in an older file that the browser still remembers.
+    return req.mode === 'navigate' && key !== INDEX ? fetch(req) : fetch(req.url, { cache: 'no-cache' });
+  })());
 });
 
 /* ---------- low-stock notifications ---------- */
