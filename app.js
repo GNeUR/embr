@@ -4,7 +4,7 @@
 // This program comes with ABSOLUTELY NO WARRANTY. See the LICENSE file.
 'use strict';
 {
-const VERSION = '0.6.0'; // same number in sw.js and CHANGELOG.md
+const VERSION = '0.6.1'; // same number in sw.js and CHANGELOG.md
 const KEY = 'embr.v1';
 const DAY = 86400000;
 const pad = n => String(n).padStart(2, '0');
@@ -369,7 +369,7 @@ function vSettings() {
 let upd = 'checking'; // checking, latest, ready, unknown
 function vVersion() {
   const note = { checking: 'Checking for updates', latest: 'This is the latest version', ready: 'A new version is ready', unknown: 'Could not check for updates' }[upd];
-  return `<span>Embr ${VERSION}<br>${note}</span>${upd === 'ready' ? '<button type="button" class="pill" data-act="update">Update now</button>' : ''}<span>GPL-3.0 or later, no warranty</span>`;
+  return `<span>Embr ${VERSION}<br>${note}</span>${upd === 'ready' ? '<button type="button" class="pill" data-act="update">Update now</button>' : ''}<span>GNeUR, GPL-3.0 or later, no warranty</span>`;
 }
 let touched = false; // true once the person has done anything since the app was opened
 for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { touched = true; }, { capture: true, once: true });

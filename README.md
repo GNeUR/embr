@@ -47,7 +47,7 @@ The license texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [f
 
 ## Problems and corrections
 
-Open an issue in the **Issues** section. For a security problem, use **Report a vulnerability** in the **Security** tab instead.
+Open an issue in the **Issues** section. For a security problem, use **Report a vulnerability** in the **Security and quality** tab instead.
 
 ## License
 

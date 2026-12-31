@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1 (2026-12-31)
+
+- The license line in Settings names the author, GNeUR.
+- The README uses the current name of the GitHub tab for security problems.
+
 ## 0.6.0 (2026-12-30)
 
 - Updating Embr no longer deletes the offline copy of other apps on the same site. If Embr's own copy is deleted, it is saved again the next time you open the app online.
