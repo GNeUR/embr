@@ -5,7 +5,7 @@
 
 // Embr service worker: makes the app work offline.
 // Bump VERSION on every release, here, in app.js and in CHANGELOG.md.
-const VERSION = '0.6.1';
+const VERSION = '0.6.2';
 const PREFIX = 'embr-';
 const CACHE = PREFIX + VERSION;
 const NCACHE = PREFIX + 'status'; // written by the app, must survive updates

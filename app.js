@@ -4,7 +4,7 @@
 // This program comes with ABSOLUTELY NO WARRANTY. See the LICENSE file.
 'use strict';
 {
-const VERSION = '0.6.1'; // same number in sw.js and CHANGELOG.md
+const VERSION = '0.6.2'; // same number in sw.js and CHANGELOG.md
 const KEY = 'embr.v1';
 const DAY = 86400000;
 const pad = n => String(n).padStart(2, '0');
@@ -461,6 +461,7 @@ function vSheet() {
 function render() {
   applyTheme();
   const v = UI.view;
+  app.className = v === 'home' ? 'app home' : 'app';
   app.innerHTML = (v === 'home' ? vHome() : v === 'history' ? vHistory() : v === 'dash' ? vDash() : v === 'settings' ? vSettings() : vForm()) + (v === 'form' ? '' : tabs());
   sheetEl.innerHTML = vSheet();
   drawToast();

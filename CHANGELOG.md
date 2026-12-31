@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2 (2026-12-31)
+
+- Home always fits the screen, so Add purchase is visible without scrolling. The Open bag button gets smaller when there is less room.
+
 ## 0.6.1 (2026-12-31)
 
 - The license line in Settings names the author, GNeUR.
